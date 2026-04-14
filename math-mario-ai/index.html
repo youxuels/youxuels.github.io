@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Math Mario AI Full</title>
+<style>
+body{margin:0;overflow:hidden;font-family:Arial}
+canvas{background:#87CEEB;display:block}
+#ui{position:absolute;top:10px;left:10px;background:white;padding:10px;border-radius:8px}
+</style>
+</head>
+<body>
+<div id="ui">
+<div id="question"></div>
+<input id="answer"/>
+<button onclick="submitAnswer()">Submit</button>
+<div id="feedback"></div>
+<div id="level"></div>
+</div>
+<canvas id="game"></canvas>
+<script>
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+let player={x:100,y:300,vy:0,jump:false,score:0};
+let cameraX=0;
+let platforms=[{x:0,y:350,w:2000,h:50}];
+let enemies=[{x:600,y:320,alive:true},{x:1200,y:320,alive:true}];
+let model={topic:"integer",difficulty:1,streak:0};
+const KG={integer:{next:"equation"},equation:{next:"geometry"}};
+function genQ(){let a=Math.floor(Math.random()*10);let b=Math.floor(Math.random()*10);if(model.topic==="integer"){let op=Math.random()>0.5?"+":"-";return {q:`${a}${op}${b}`,ans:eval(`${a}${op}${b}`)};}if(model.topic==="equation"){let x=Math.floor(Math.random()*10);return {q:`x+${a}=${x+a}`,ans:x};}}
+let cur=genQ();document.getElementById('question').innerText=cur.q;
+function updateAI(c){if(c){model.streak++;player.score+=10;if(model.streak>=3){model.topic=KG[model.topic].next||model.topic;model.streak=0;}}else{model.streak=0;}}
+function physics(){player.vy+=0.5;player.y+=player.vy;if(player.y>300){player.y=300;player.vy=0;player.jump=false}}
+function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.translate(-cameraX,0);ctx.fillStyle="brown";platforms.forEach(p=>ctx.fillRect(p.x,p.y,p.w,p.h));ctx.fillStyle="red";ctx.fillRect(player.x,player.y,30,30);ctx.fillStyle="green";enemies.forEach(e=>{if(e.alive)ctx.fillRect(e.x,e.y,30,30)});ctx.restore();}
+function loop(){physics();cameraX=player.x-200;draw();requestAnimationFrame(loop);}
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!player.jump){player.vy=-12;player.jump=true}if(e.code==='ArrowRight')player.x+=10;if(e.code==='ArrowLeft')player.x-=10;});
+function submitAnswer(){let v=Number(document.getElementById('answer').value);if(v===cur.ans){document.getElementById('feedback').innerText='Correct!';enemies.forEach(e=>{if(Math.abs(e.x-player.x)<50)e.alive=false});updateAI(true);}else{document.getElementById('feedback').innerText='Wrong!';updateAI(false);}cur=genQ();document.getElementById('question').innerText=cur.q;document.getElementById('level').innerText='Topic:'+model.topic+' Score:'+player.score;}
+loop();
+</script>
+</body>
+</html>
